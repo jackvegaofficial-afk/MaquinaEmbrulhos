@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Tuna Line — Registo de Produção</title>
+<meta name="theme-color" content="#0A0B08" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Tuna Line" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<link rel="icon" href="./icon-192.png" />
+<link rel="stylesheet" href="./styles.css" />
+<style>
+  html, body { margin: 0; padding: 0; background: #0A0B08; }
+  #root { min-height: 100vh; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+  // Local stand-in for Claude's artifact window.storage API, backed by
+  // this browser's localStorage so the app works fully offline/standalone.
+  (function () {
+    var PREFIX = 'atum_storage_';
+    window.storage = {
+      get: function (key, shared) {
+        return Promise.resolve().then(function () {
+          try {
+            var raw = window.localStorage.getItem(PREFIX + key);
+            if (raw == null) return null;
+            return { key: key, value: raw, shared: !!shared };
+          } catch (e) { return null; }
+        });
+      },
+      set: function (key, value, shared) {
+        return Promise.resolve().then(function () {
+          try {
+            window.localStorage.setItem(PREFIX + key, value);
+            return { key: key, value: value, shared: !!shared };
+          } catch (e) { return null; }
+        });
+      },
+      delete: function (key, shared) {
+        return Promise.resolve().then(function () {
+          try {
+            window.localStorage.removeItem(PREFIX + key);
+            return { key: key, deleted: true, shared: !!shared };
+          } catch (e) { return null; }
+        });
+      },
+      list: function (prefix, shared) {
+        return Promise.resolve().then(function () {
+          try {
+            var keys = [];
+            var full = PREFIX + (prefix || '');
+            for (var i = 0; i < window.localStorage.length; i++) {
+              var k = window.localStorage.key(i);
+              if (k && k.indexOf(full) === 0) keys.push(k.slice(PREFIX.length));
+            }
+            return { keys: keys, prefix: prefix, shared: !!shared };
+          } catch (e) { return null; }
+        });
+      }
+    };
+  })();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+</script>
+<script src="./bundle.js"></script>
+</body>
+</html>
